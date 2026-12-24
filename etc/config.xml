@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <kramkit_health>
+            <general>
+                <frequency>*/15 * * * *</frequency>
+                <reminder_hours>0</reminder_hours>
+                <dashboard>1</dashboard>
+                <scheduled>1</scheduled>
+                <retention>14</retention>
+                <critical_only>0</critical_only>
+            </general>
+            <rules>
+                <disk_free_percent>15</disk_free_percent>
+                <cron_minutes>15</cron_minutes>
+                <queue_depth>500</queue_depth>
+                <indexer_minutes>60</indexer_minutes>
+                <timing_watch>0</timing_watch>
+                <checkout_review>0</checkout_review>
+                <order_hours>0</order_hours>
+                <catalog_sample>0</catalog_sample>
+                <order_drop>60</order_drop>
+                <pending_minutes>120</pending_minutes>
+                <email_minutes>30</email_minutes>
+                <response_ms>1500</response_ms>
+                <missing_percent>5</missing_percent>
+                <sample_percent>0</sample_percent>
+                <browser_percent>0</browser_percent>
+                <https_probe>0</https_probe>
+                <tls_days>21</tls_days>
+                <probe_ms>1500</probe_ms>
+                <account_review>0</account_review>
+            </rules>
+        </kramkit_health>
+    </default>
+</config>

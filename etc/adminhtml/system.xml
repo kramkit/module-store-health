@@ -1,0 +1,183 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <tab id="kramkit" translate="label" sortOrder="510"><label>KramKit</label></tab>
+        <section id="kramkit_health" translate="label" sortOrder="180" showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>Store Health &amp; Diagnostics</label>
+            <tab>kramkit</tab>
+            <resource>KramKit_StoreHealth::config</resource>
+            <group id="general" translate="label" sortOrder="10" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Schedule and notifications</label>
+                <field id="scheduled" type="select" translate="label comment" sortOrder="10" canRestore="1" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Schedule scans</label>
+                    <comment>Use Magento cron for reports, change notifications and daily email.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="retention" type="text" translate="label comment" sortOrder="20" canRestore="1" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Days to keep reports</label>
+                    <comment>Choose 1 to 90 days. Traffic counters expire after 48 hours.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="recipient" type="text" translate="label comment" sortOrder="30" canRestore="1" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Email for status changes</label>
+                    <comment>Enter up to five comma-separated addresses. Additional recipients are blind copied. Leave empty to disable email.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                </field>
+                <field id="critical_only" type="select" translate="label comment" sortOrder="40" canRestore="1" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Only send critical alerts</label>
+                    <comment>Also send a follow-up when a previously reported critical condition clears or improves.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="frequency" type="select" translate="label comment" sortOrder="15" canRestore="1" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Scan interval</label>
+                    <comment>Allow Magento to refresh its generated schedule after a change. The dashboard considers three missed intervals overdue.</comment>
+                    <source_model>KramKit\StoreHealth\Model\Frequency</source_model>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                </field>
+                <field id="webhook" type="obscure" translate="label comment" sortOrder="45" canRestore="1" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>HTTPS webhook</label>
+                    <comment>Optional encrypted endpoint. Sends check IDs, status changes and scan time only. Use a public HTTPS address on port 443 without query parameters.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Webhook</backend_model>
+                </field>
+                <field id="reminder_hours" type="text" translate="label comment" sortOrder="50" canRestore="1" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Repeat unresolved alerts after (hours)</label>
+                    <comment>Set 0 to suppress repeats or enter 1 to 168. Timed pauses still apply.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                </field>
+                <field id="digest_hour" type="text" translate="label comment" sortOrder="60" canRestore="1" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Daily email hour (UTC)</label>
+                    <comment>Leave empty to disable. Enter 0 to 23 to send a summary on the first scheduled scan at or after this hour each day.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                </field>
+                <field id="window_start" type="text" translate="label comment" sortOrder="70" canRestore="1" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Planned maintenance begins (UTC)</label>
+                    <comment>Optional one-time window. Enter YYYY-MM-DD HH:MM in UTC for both dates or clear both. Maximum duration is seven days.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                </field>
+                <field id="window_end" type="text" translate="label comment" sortOrder="80" canRestore="1" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Planned maintenance ends (UTC)</label>
+                    <comment>Hold new warning notifications and warning reminders during the window. New critical alerts, recoveries and the daily email remain active.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                </field>
+                <field id="dashboard" type="select" translate="label comment" sortOrder="90" canRestore="1" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Show a card on the Admin dashboard</label>
+                    <comment>Only users with permission to view store health can see this summary.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
+            <group id="rules" translate="label" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Diagnostic thresholds and sampling</label>
+                <field id="disk_free_percent" type="text" translate="label comment" sortOrder="10" canRestore="1" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Minimum free disk space (%)</label>
+                    <comment>Choose 1 to 90. Below half this limit the finding becomes critical.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="cron_minutes" type="text" translate="label comment" sortOrder="20" canRestore="1" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Cron delay (minutes)</label>
+                    <comment>Choose 2 to 720. Applies to scheduling delays and long-running jobs.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="queue_depth" type="text" translate="label comment" sortOrder="30" canRestore="1" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Database queue message limit</label>
+                    <comment>Choose 1 to 10,000. External brokers are outside this check.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="indexer_minutes" type="text" translate="label comment" sortOrder="40" canRestore="1" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Indexer delay (minutes)</label>
+                    <comment>Choose 5 to 1,440.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="timing_watch" type="select" translate="label comment" sortOrder="185" canRestore="1" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Detect unusual slowdowns</label>
+                    <comment>Compare this store with its last 12 scheduled scans. Requires at least six measurements from server sampling, browser metrics or HTTPS monitoring.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="checkout_review" type="select" translate="label comment" sortOrder="48" canRestore="1" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Review carts and order holds</label>
+                    <comment>Compare inactive carts and check canceled orders and prolonged holds using two aggregate reads per enabled store. No shopper details are retained.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="order_hours" type="text" translate="label comment" sortOrder="50" canRestore="1" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Warn after no orders (hours)</label>
+                    <comment>Set 0 to disable or choose 1 to 168. Account for quiet periods on each store view.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="catalog_sample" type="text" translate="label comment" sortOrder="52" canRestore="1" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Product quality sample size</label>
+                    <comment>Set 0 to disable or choose up to 200 highest product IDs assigned to the website. Checks cover enabled, individually visible items. Reports may include example product IDs.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="order_drop" type="text" translate="label comment" sortOrder="55" canRestore="1" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Order volume drop (%)</label>
+                    <comment>Warn on a decline against both the previous day and the same period last week. Each reference needs at least 10 orders. Set 0 to disable or choose 1 to 100.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="pending_minutes" type="text" translate="label comment" sortOrder="60" canRestore="1" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Pending payment age (minutes)</label>
+                    <comment>Choose 1 to 8,640. Reviews orders from the last seven days.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="email_minutes" type="text" translate="label comment" sortOrder="70" canRestore="1" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Unsent order email age (minutes)</label>
+                    <comment>Choose 1 to 8,640. Reviews orders from the last seven days.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="sample_percent" type="text" translate="label comment" sortOrder="80" canRestore="1" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Sample storefront GET requests (%)</label>
+                    <comment>Set 0 to disable or choose 1 to 100. Each sampled response adds one aggregate database write. No browser script or visitor identifiers.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="response_ms" type="text" translate="label comment" sortOrder="90" canRestore="1" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Slow response limit (ms)</label>
+                    <comment>Choose 100 to 30,000. Measures application time before a sampled response leaves Magento.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="missing_percent" type="text" translate="label comment" sortOrder="100" canRestore="1" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>404 warning rate (%)</label>
+                    <comment>Choose 1 to 100. Requires at least 20 sampled responses in the last hour.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                    <validate>required-entry validate-digits</validate>
+                </field>
+                <field id="browser_percent" type="text" translate="label comment" sortOrder="110" canRestore="1" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Sample browser visits (%)</label>
+                    <comment>Set 0 to disable or 1 to 100. Collect aggregate timing and JavaScript error counts after reviewing your consent requirements. Refresh page caches after a change.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                </field>
+                <field id="https_probe" type="select" translate="label comment" sortOrder="120" canRestore="1" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Check public HTTPS availability</label>
+                    <comment>Request the configured secure store home page without credentials. Only public hosts are supported. This sends a request for each enabled view on every fresh scan.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                </field>
+                <field id="tls_days" type="text" translate="label comment" sortOrder="130" canRestore="1" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Certificate warning period (days)</label>
+                    <comment>Warn if the verified certificate expires within 1 to 120 days.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                </field>
+                <field id="probe_ms" type="text" translate="label comment" sortOrder="140" canRestore="1" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Time to first byte limit (ms)</label>
+                    <comment>Choose 100 to 10,000 for the public home page check. Network timeouts can occur sooner.</comment>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                </field>
+                <field id="account_review" type="select" translate="label comment" sortOrder="150" canRestore="1" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Review Admin access settings and activity</label>
+                    <comment>Check lockouts, recent and inactive accounts, session settings and the native two-factor module. Only aggregate counts are reported.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <backend_model>KramKit\StoreHealth\Model\Rule</backend_model>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="Magento_Backend::system">
+                    <resource id="Magento_Backend::tools">
+                        <resource id="KramKit_StoreHealth::report" title="KramKit Store Health" translate="title" sortOrder="69">
+                            <resource id="KramKit_StoreHealth::view" title="View diagnostics across all stores" translate="title"/>
+                            <resource id="KramKit_StoreHealth::scan" title="Run diagnostics" translate="title"/>
+                            <resource id="KramKit_StoreHealth::export" title="Download a diagnostic report" translate="title"/>
+                            <resource id="KramKit_StoreHealth::heartbeat" title="Read the scheduled health summary via API" translate="title"/>
+                            <resource id="KramKit_StoreHealth::triage" title="Acknowledge and return incidents for review" translate="title"/>
+                            <resource id="KramKit_StoreHealth::mute" title="Pause and resume individual alerts" translate="title"/>
+                        </resource>
+                    </resource>
+                </resource>
+                <resource id="Magento_Backend::stores">
+                    <resource id="Magento_Backend::stores_settings">
+                        <resource id="Magento_Config::config">
+                            <resource id="KramKit_StoreHealth::config" title="Configure KramKit Store Health" translate="title"/>
+                        </resource>
+                    </resource>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>

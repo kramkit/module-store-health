@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Email:etc/email_templates.xsd">
+    <template id="kramkit_health_status" label="KramKit Store Health changes" file="status.html" type="text" module="KramKit_StoreHealth" area="adminhtml"/>
+</config>

@@ -1,0 +1,99 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="kramkit_health_scan" resource="default" engine="innodb" comment="Store Health Reports">
+        <column xsi:type="int" name="scan_id" unsigned="true" nullable="false" identity="true" comment="Scan ID"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="UTC Completion Time"/>
+        <column xsi:type="varchar" name="origin" length="12" nullable="false" comment="Trigger"/>
+        <column xsi:type="int" name="duration_ms" unsigned="true" nullable="false" comment="Collection Time in Milliseconds"/>
+        <column xsi:type="int" name="critical" unsigned="true" nullable="false" comment="Critical Count"/>
+        <column xsi:type="int" name="warning" unsigned="true" nullable="false" comment="Warning Count"/>
+        <column xsi:type="int" name="unknown" unsigned="true" nullable="false" comment="Unknown Count"/>
+        <column xsi:type="int" name="passed" unsigned="true" nullable="false" comment="Passing Count"/>
+        <column xsi:type="mediumtext" name="series" nullable="true" comment="Compact Observations"/>
+        <column xsi:type="mediumtext" name="report" nullable="false" comment="Findings and Operational Inventory"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="scan_id"/></constraint>
+        <index referenceId="KRAMKIT_HEALTH_SCAN_CREATED_AT" indexType="btree"><column name="created_at"/></index>
+        <index referenceId="KRAMKIT_HEALTH_SCAN_ORIGIN_SCAN_ID" indexType="btree"><column name="origin"/><column name="scan_id"/></index>
+    </table>
+    <table name="kramkit_health_alert" resource="default" engine="innodb" comment="Store Health Notification State">
+        <column xsi:type="varchar" name="signal_id" length="80" nullable="false" comment="Store and Check Key"/>
+        <column xsi:type="varchar" name="notified" length="12" nullable="false" default="pass" comment="Last Delivered Status"/>
+        <column xsi:type="datetime" name="mail_at" nullable="true" comment="Email Submitted UTC"/>
+        <column xsi:type="datetime" name="hook_at" nullable="true" comment="Webhook Accepted UTC"/>
+        <column xsi:type="varchar" name="hook_status" length="12" nullable="false" default="pass" comment="Webhook Status"/>
+        <column xsi:type="datetime" name="muted_until" nullable="true" comment="UTC End of Notification Pause"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" comment="Last Change UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="signal_id"/></constraint>
+    </table>
+    <table name="kramkit_health_traffic" resource="default" engine="innodb" comment="Store Health Five Minute Samples">
+        <column xsi:type="int" name="store_id" unsigned="true" nullable="false" comment="Store ID"/>
+        <column xsi:type="datetime" name="bucket" nullable="false" comment="UTC Interval Start"/>
+        <column xsi:type="int" name="cache_known" unsigned="true" nullable="false" default="0" comment="Cache Known"/>
+        <column xsi:type="int" name="cache_hits" unsigned="true" nullable="false" default="0" comment="Cache Hits"/>
+        <column xsi:type="int" name="hits" unsigned="true" nullable="false" comment="Sample Count"/>
+        <column xsi:type="bigint" name="elapsed_ms" unsigned="true" nullable="false" comment="Elapsed Milliseconds"/>
+        <column xsi:type="int" name="slow" unsigned="true" nullable="false" comment="Slow Responses"/>
+        <column xsi:type="int" name="missing" unsigned="true" nullable="false" comment="HTTP 404 Responses"/>
+        <column xsi:type="int" name="failed" unsigned="true" nullable="false" comment="HTTP 5xx Responses"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="store_id"/><column name="bucket"/></constraint>
+        <index referenceId="KRAMKIT_HEALTH_TRAFFIC_BUCKET" indexType="btree"><column name="bucket"/></index>
+    </table>
+    <table name="kramkit_health_browser" resource="default" engine="innodb" comment="Hourly Anonymous Browser Measurements">
+        <column xsi:type="int" name="store_id" unsigned="true" nullable="false" comment="Store ID"/>
+        <column xsi:type="datetime" name="bucket" nullable="false" comment="UTC Hour"/>
+        <column xsi:type="int" name="pages" unsigned="true" nullable="false" default="0" comment="Pages"/>
+        <column xsi:type="int" name="error_pages" unsigned="true" nullable="false" default="0" comment="Error Pages"/>
+        <column xsi:type="int" name="lcp_0" unsigned="true" nullable="false" default="0" comment="Lcp 0"/>
+        <column xsi:type="int" name="lcp_1" unsigned="true" nullable="false" default="0" comment="Lcp 1"/>
+        <column xsi:type="int" name="lcp_2" unsigned="true" nullable="false" default="0" comment="Lcp 2"/>
+        <column xsi:type="int" name="lcp_3" unsigned="true" nullable="false" default="0" comment="Lcp 3"/>
+        <column xsi:type="int" name="lcp_4" unsigned="true" nullable="false" default="0" comment="Lcp 4"/>
+        <column xsi:type="int" name="lcp_5" unsigned="true" nullable="false" default="0" comment="Lcp 5"/>
+        <column xsi:type="int" name="lcp_6" unsigned="true" nullable="false" default="0" comment="Lcp 6"/>
+        <column xsi:type="int" name="cls_0" unsigned="true" nullable="false" default="0" comment="Cls 0"/>
+        <column xsi:type="int" name="cls_1" unsigned="true" nullable="false" default="0" comment="Cls 1"/>
+        <column xsi:type="int" name="cls_2" unsigned="true" nullable="false" default="0" comment="Cls 2"/>
+        <column xsi:type="int" name="cls_3" unsigned="true" nullable="false" default="0" comment="Cls 3"/>
+        <column xsi:type="int" name="cls_4" unsigned="true" nullable="false" default="0" comment="Cls 4"/>
+        <column xsi:type="int" name="cls_5" unsigned="true" nullable="false" default="0" comment="Cls 5"/>
+        <column xsi:type="int" name="cls_6" unsigned="true" nullable="false" default="0" comment="Cls 6"/>
+        <column xsi:type="int" name="inp_0" unsigned="true" nullable="false" default="0" comment="Inp 0"/>
+        <column xsi:type="int" name="inp_1" unsigned="true" nullable="false" default="0" comment="Inp 1"/>
+        <column xsi:type="int" name="inp_2" unsigned="true" nullable="false" default="0" comment="Inp 2"/>
+        <column xsi:type="int" name="inp_3" unsigned="true" nullable="false" default="0" comment="Inp 3"/>
+        <column xsi:type="int" name="inp_4" unsigned="true" nullable="false" default="0" comment="Inp 4"/>
+        <column xsi:type="int" name="inp_5" unsigned="true" nullable="false" default="0" comment="Inp 5"/>
+        <column xsi:type="int" name="inp_6" unsigned="true" nullable="false" default="0" comment="Inp 6"/>
+        <column xsi:type="int" name="ttfb_0" unsigned="true" nullable="false" default="0" comment="Ttfb 0"/>
+        <column xsi:type="int" name="ttfb_1" unsigned="true" nullable="false" default="0" comment="Ttfb 1"/>
+        <column xsi:type="int" name="ttfb_2" unsigned="true" nullable="false" default="0" comment="Ttfb 2"/>
+        <column xsi:type="int" name="ttfb_3" unsigned="true" nullable="false" default="0" comment="Ttfb 3"/>
+        <column xsi:type="int" name="ttfb_4" unsigned="true" nullable="false" default="0" comment="Ttfb 4"/>
+        <column xsi:type="int" name="ttfb_5" unsigned="true" nullable="false" default="0" comment="Ttfb 5"/>
+        <column xsi:type="int" name="ttfb_6" unsigned="true" nullable="false" default="0" comment="Ttfb 6"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="store_id"/><column name="bucket"/></constraint>
+        <index referenceId="KRAMKIT_HEALTH_BROWSER_BUCKET" indexType="btree"><column name="bucket"/></index>
+    </table>
+    <table name="kramkit_health_incident" resource="default" engine="innodb" comment="Store Health Incident History">
+        <column xsi:type="int" name="incident_id" unsigned="true" nullable="false" identity="true" comment="Incident ID"/>
+        <column xsi:type="varchar" name="signal_id" length="80" nullable="false" comment="Store and Check Key"/>
+        <column xsi:type="varchar" name="active_signal" length="80" nullable="true" comment="Unique While Open"/>
+        <column xsi:type="int" name="store_id" unsigned="true" nullable="false" comment="Store ID"/>
+        <column xsi:type="varchar" name="title" length="255" nullable="false" comment="Check Title"/>
+        <column xsi:type="varchar" name="status" length="12" nullable="false" comment="Last Problem Level"/>
+        <column xsi:type="varchar" name="peak" length="12" nullable="false" comment="Highest Level"/>
+        <column xsi:type="int" name="first_scan" unsigned="true" nullable="false" comment="First Problem Scan"/>
+        <column xsi:type="int" name="last_scan" unsigned="true" nullable="false" comment="Last Problem Scan"/>
+        <column xsi:type="int" name="end_scan" unsigned="true" nullable="true" comment="Recovery Scan"/>
+        <column xsi:type="int" name="observations" unsigned="true" nullable="false" comment="Number of Problem Observations"/>
+        <column xsi:type="datetime" name="opened_at" nullable="false" comment="First Observed UTC"/>
+        <column xsi:type="datetime" name="seen_at" nullable="false" comment="Last Observed UTC"/>
+        <column xsi:type="datetime" name="reviewed_at" nullable="true" comment="Acknowledged UTC"/>
+        <column xsi:type="datetime" name="resolved_at" nullable="true" comment="Confirmed Recovery UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="incident_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_HEALTH_INCIDENT_ACTIVE_SIGNAL"><column name="active_signal"/></constraint>
+        <index referenceId="KRAMKIT_HEALTH_INCIDENT_STORE_ID_SEEN_AT" indexType="btree"><column name="store_id"/><column name="seen_at"/></index>
+        <index referenceId="KRAMKIT_HEALTH_INCIDENT_RESOLVED_AT" indexType="btree"><column name="resolved_at"/></index>
+        <index referenceId="KRAMKIT_HEALTH_INCIDENT_SEEN_AT" indexType="btree"><column name="seen_at"/></index>
+    </table>
+</schema>

@@ -1,0 +1,20 @@
+{
+    "acl": "KramKit_StoreHealth::config",
+    "cache_types": [],
+    "fields": {
+        "dashboard": {
+            "path": "kramkit_health/general/dashboard",
+            "title": "Show the store health dashboard card",
+            "scopes": ["default"],
+            "value": true,
+            "reason": "Give authorized administrators a summary of the latest scan when they open the dashboard."
+        },
+        "timing_watch": {
+            "path": "kramkit_health/rules/timing_watch",
+            "title": "Detect unusual slowdowns",
+            "scopes": ["default", "websites", "stores"],
+            "value": true,
+            "reason": "Compare scan timings with recent measurements to flag unusual slowdowns. This requires enough scheduled scan history and can add findings to existing reports."
+        }
+    }
+}

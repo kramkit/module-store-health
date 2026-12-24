@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="KramKit\StoreHealth\Api\HeartbeatInterface" type="KramKit\StoreHealth\Model\Heartbeat"/>
+    <type name="KramKit\StoreHealth\Model\Collector">
+        <arguments>
+            <argument name="timings" xsi:type="object">KramKit\StoreHealth\Model\TimingWatch</argument>
+            <argument name="probes" xsi:type="array">
+                <item name="runtime" xsi:type="object">KramKit\StoreHealth\Model\Probe\Runtime</item>
+                <item name="storage" xsi:type="object">KramKit\StoreHealth\Model\Probe\Storage</item>
+                <item name="platform" xsi:type="object">KramKit\StoreHealth\Model\Probe\Platform</item>
+                <item name="readiness" xsi:type="object">KramKit\StoreHealth\Model\Probe\Readiness</item>
+                <item name="scheduling" xsi:type="object">KramKit\StoreHealth\Model\Probe\Scheduling</item>
+                <item name="queues" xsi:type="object">KramKit\StoreHealth\Model\Probe\Queues</item>
+                <item name="indexing" xsi:type="object">KramKit\StoreHealth\Model\Probe\Indexing</item>
+                <item name="storefront" xsi:type="object">KramKit\StoreHealth\Model\Probe\Storefront</item>
+                <item name="catalog" xsi:type="object">KramKit\StoreHealth\Model\Probe\Catalog</item>
+                <item name="product_quality" xsi:type="object">KramKit\StoreHealth\Model\Probe\ProductQuality</item>
+                <item name="checkout" xsi:type="object">KramKit\StoreHealth\Model\Probe\Checkout</item>
+                <item name="sales" xsi:type="object">KramKit\StoreHealth\Model\Probe\Sales</item>
+                <item name="traffic" xsi:type="object">KramKit\StoreHealth\Model\Probe\Traffic</item>
+                <item name="access_review" xsi:type="object">KramKit\StoreHealth\Model\Probe\AccessReview</item>
+                <item name="browser" xsi:type="object">KramKit\StoreHealth\Model\Probe\Browser</item>
+                <item name="availability" xsi:type="object">KramKit\StoreHealth\Model\Probe\Availability</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="kramkit_health" xsi:type="object">KramKit\StoreHealth\Console\Check</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Config\Model\Config\TypePool">
+        <arguments>
+            <argument name="sensitive" xsi:type="array">
+                <item name="kramkit_health/general/webhook" xsi:type="string">1</item>
+                <item name="kramkit_health/general/recipient" xsi:type="string">1</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

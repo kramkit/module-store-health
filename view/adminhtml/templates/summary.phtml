@@ -1,0 +1,17 @@
+<?php
+/** @var \KramKit\StoreHealth\Block\Adminhtml\Summary $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$summary = $block->latest();
+?>
+<aside class="kkh-summary">
+    <strong><?= $escaper->escapeHtml(__('Store Health')) ?></strong>
+    <?php if ($summary): ?>
+        <span><?= $escaper->escapeHtml(__('%1 UTC · all stores', $summary['created_at'])) ?></span>
+        <?php if ($summary['stale']): ?><b><?= $escaper->escapeHtml(__('Report overdue')) ?></b><?php endif; ?>
+        <span><?= $escaper->escapeHtml(__('%1 critical · %2 warnings · %3 unknown · %4 passed',
+            $summary['critical'], $summary['warning'], $summary['unknown'], $summary['passed'])) ?></span>
+    <?php else: ?>
+        <span><?= $escaper->escapeHtml(__('No saved scan yet')) ?></span>
+    <?php endif; ?>
+    <a href="<?= $escaper->escapeUrl($block->getUrl('kkhealth/report/index')) ?>"><?= $escaper->escapeHtml(__('Open diagnostics')) ?> →</a>
+</aside>

@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="head.additional">
+            <block class="Magento\Framework\View\Element\Template" name="kramkit.health.browser"
+                   template="KramKit_StoreHealth::browser.phtml" ifconfig="kramkit_health/rules/browser_percent">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">KramKit\StoreHealth\Model\Browser\Script</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

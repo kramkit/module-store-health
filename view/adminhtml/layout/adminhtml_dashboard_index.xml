@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head><css src="KramKit_StoreHealth::css/summary.css"/></head>
+    <body>
+        <referenceContainer name="content">
+            <block class="KramKit\StoreHealth\Block\Adminhtml\Summary" name="kramkit.health.summary"
+                   template="KramKit_StoreHealth::summary.phtml" before="-" aclResource="KramKit_StoreHealth::view"
+                   ifconfig="kramkit_health/general/dashboard"/>
+        </referenceContainer>
+    </body>
+</page>

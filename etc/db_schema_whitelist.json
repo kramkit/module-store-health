@@ -1,0 +1,126 @@
+{
+    "kramkit_health_scan": {
+        "column": {
+            "scan_id": true,
+            "created_at": true,
+            "origin": true,
+            "duration_ms": true,
+            "critical": true,
+            "warning": true,
+            "unknown": true,
+            "passed": true,
+            "report": true,
+            "series": true
+        },
+        "index": {
+            "KRAMKIT_HEALTH_SCAN_CREATED_AT": true,
+            "KRAMKIT_HEALTH_SCAN_ORIGIN_SCAN_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_health_alert": {
+        "column": {
+            "signal_id": true,
+            "notified": true,
+            "muted_until": true,
+            "updated_at": true,
+            "mail_at": true,
+            "hook_at": true,
+            "hook_status": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_health_traffic": {
+        "column": {
+            "store_id": true,
+            "bucket": true,
+            "hits": true,
+            "elapsed_ms": true,
+            "slow": true,
+            "missing": true,
+            "failed": true,
+            "cache_known": true,
+            "cache_hits": true
+        },
+        "index": {
+            "KRAMKIT_HEALTH_TRAFFIC_BUCKET": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_health_browser": {
+        "column": {
+            "store_id": true,
+            "bucket": true,
+            "pages": true,
+            "error_pages": true,
+            "lcp_0": true,
+            "lcp_1": true,
+            "lcp_2": true,
+            "lcp_3": true,
+            "lcp_4": true,
+            "lcp_5": true,
+            "lcp_6": true,
+            "cls_0": true,
+            "cls_1": true,
+            "cls_2": true,
+            "cls_3": true,
+            "cls_4": true,
+            "cls_5": true,
+            "cls_6": true,
+            "inp_0": true,
+            "inp_1": true,
+            "inp_2": true,
+            "inp_3": true,
+            "inp_4": true,
+            "inp_5": true,
+            "inp_6": true,
+            "ttfb_0": true,
+            "ttfb_1": true,
+            "ttfb_2": true,
+            "ttfb_3": true,
+            "ttfb_4": true,
+            "ttfb_5": true,
+            "ttfb_6": true
+        },
+        "index": {
+            "KRAMKIT_HEALTH_BROWSER_BUCKET": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_health_incident": {
+        "column": {
+            "incident_id": true,
+            "signal_id": true,
+            "active_signal": true,
+            "store_id": true,
+            "title": true,
+            "status": true,
+            "peak": true,
+            "first_scan": true,
+            "last_scan": true,
+            "end_scan": true,
+            "observations": true,
+            "opened_at": true,
+            "seen_at": true,
+            "reviewed_at": true,
+            "resolved_at": true
+        },
+        "index": {
+            "KRAMKIT_HEALTH_INCIDENT_STORE_ID_SEEN_AT": true,
+            "KRAMKIT_HEALTH_INCIDENT_RESOLVED_AT": true,
+            "KRAMKIT_HEALTH_INCIDENT_SEEN_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_HEALTH_INCIDENT_ACTIVE_SIGNAL": true
+        }
+    }
+}

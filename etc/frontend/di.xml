@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- Anonymous metric posts must not count as shopping visits. -->
+    <type name="Magento\Customer\Model\Visitor">
+        <arguments>
+            <argument name="ignores" xsi:type="array">
+                <item name="kramkit_health_beacon" xsi:type="boolean">true</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Framework\App\PageCache\Kernel">
+        <plugin name="kramkit_health_cache_observation" type="KramKit\StoreHealth\Model\CacheObservation"/>
+    </type>
+</config>

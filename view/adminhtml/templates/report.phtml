@@ -1,0 +1,383 @@
+<?php
+/** @var \KramKit\StoreHealth\Block\Adminhtml\Report $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$data = $block->dashboard();
+$report = $data['report'];
+$before = $data['before'];
+$e = static fn($text) => $escaper->escapeHtml((string)$text);
+$a = static fn($text) => $escaper->escapeHtmlAttr((string)$text);
+$base = $block->getUrl('kkhealth/report/index');
+$canExport = $block->allowed('export');
+$statuses = ['critical' => 'critical', 'warning' => 'warning', 'unknown' => 'unknown', 'pass' => 'passed'];
+?>
+<div class="kkh" data-mage-init='{"KramKit_StoreHealth/js/health":{}}'>
+    <div class="kkh-toolbar">
+        <div class="kkh-live">
+            <span class="kkh-dot <?= $data['late'] || !$data['scheduled'] ? 'is-late' : '' ?>"></span>
+            <?php if (!$data['scheduled']): ?>
+                <?= $e(__('Scheduled scans are off')) ?>
+            <?php elseif (!$data['heartbeat']): ?>
+                <?= $e(__('Waiting for the first scheduled scan')) ?>
+            <?php else: ?>
+                <?= $e($data['late'] ? __('Scheduled scan overdue') : __('Schedule active')) ?>
+                <span><?= $e($data['heartbeat']) ?> UTC</span>
+            <?php endif; ?>
+            <span><?= $e($data['email'] ? __('Email configured') : __('Email off')) ?></span>
+            <span><?= $e($data['webhook'] ? __('Webhook configured') : __('Webhook off')) ?></span>
+        </div>
+        <div class="kkh-tools">
+            <a class="kkh-link" href="<?= $escaper->escapeUrl($block->getUrl('*/*/incidents')) ?>"><?= $e(__('Incident history')) ?></a>
+            <?php if ($block->allowed('config')): ?>
+                <a class="kkh-link" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/system_config/edit', ['section' => 'kramkit_health'])) ?>"><?= $e(__('Settings')) ?></a>
+            <?php endif; ?>
+            <?php if ($report && $canExport): ?>
+                <details class="kkh-export">
+                    <summary class="kkh-link"><?= $e(__('Download')) ?></summary>
+                    <div>
+                        <?php foreach (['html' => __('Printable HTML'), 'csv' => __('CSV spreadsheet'), 'json' => __('JSON report')] as $format => $label): ?>
+                            <a aria-label="<?= $a(__('Download %1', $label)) ?>" href="<?= $escaper->escapeUrl($block->getUrl('*/*/download', ['scan' => $report['scan_id'], 'format' => $format])) ?>"><?= $e($label) ?></a>
+                        <?php endforeach; ?>
+                    </div>
+                </details>
+            <?php endif; ?>
+            <?php if ($block->allowed('scan')): ?>
+                <form method="post" class="kkh-scan" action="<?= $escaper->escapeUrl($block->getUrl('*/*/run')) ?>">
+                    <input type="hidden" name="form_key" value="<?= $a($block->getFormKey()) ?>"/>
+                    <button class="kkh-button" type="submit" data-wait="<?= $a(__('Scanning…')) ?>">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12h5l4-9 4 18 4-9h5"/></svg>
+                        <?= $e(__('Run scan')) ?>
+                    </button>
+                </form>
+            <?php endif; ?>
+        </div>
+    </div>
+    <?php foreach ($data['failures'] as $channel => $date): ?>
+        <?php if ($data[$channel] ?? false): ?>
+            <div class="kkh-notice kkh-delivery" role="alert">
+                <?= $e($channel === 'email' ? __('Last email delivery failed at %1 UTC.', $date) : __('Last webhook delivery failed at %1 UTC.', $date)) ?>
+                <?= $e(__('Check the destination and Magento cron log. Changes will be reassessed on the next scheduled scan.')) ?>
+            </div>
+        <?php endif; ?>
+    <?php endforeach; ?>
+    <?php if ($data['maintenance']): ?>
+        <div class="kkh-notice"><?= $e(__('Maintenance until %1 UTC. New warning alerts and warning reminders are paused. Critical alerts and recoveries stay active.', $data['maintenance'])) ?></div>
+    <?php endif; ?>
+    <?php if (!$report): ?>
+        <div class="kkh-empty">
+            <h2><?= $e($data['missing'] ? __('Report unavailable') : __('Start with a baseline')) ?></h2>
+            <p><?= $e(__('A scan records platform and store checks without changing store settings or processing orders.')) ?></p>
+            <?php if ($data['missing']): ?><a href="<?= $escaper->escapeUrl($base) ?>"><?= $e(__('Open latest report')) ?></a><?php endif; ?>
+        </div>
+    <?php else: ?>
+        <?php
+        $total = count($report['checks']);
+        $issues = $report['critical'] + $report['warning'];
+        $history = array_reverse($data['recent']);
+        $peak = max(1, ...array_map(static fn($r) => $r['warning'] + $r['critical'], $history));
+        $isOld = time() - strtotime($report['created_at'] . ' UTC') > $data['max_age'] * 60;
+        $known = $total - $report['unknown'];
+        $risk = array_unique(array_column(array_filter($report['checks'], static fn($c) =>
+            in_array($c['status'], ['critical', 'warning'], true) && $c['store'] > 0), 'store'));
+        $changes = array_count_values($data['changes']);
+        $waiting = array_filter($data['incidents'], static fn($incident) => !$incident['reviewed_at']);
+        $scopes = [];
+        $priority = null;
+        $first = null;
+        foreach ($report['checks'] as $id => $check) {
+            $scope = $check['store'];
+            $scopes[$scope][$check['status']] = ($scopes[$scope][$check['status']] ?? 0) + 1;
+            if (in_array($check['status'], ['critical', 'warning'], true)) {
+                $first ??= $id;
+                if (isset($waiting[$id])) {
+                    $priority ??= $id;
+                }
+            }
+        }
+        $priority ??= $first;
+        $scanLinks = [];
+        foreach ($data['recent'] as $scan) {
+            $scanLinks[$scan['scan_id']] = [$scan['created_at'], $block->getUrl('*/*/index', ['scan' => $scan['scan_id']])];
+        }
+        ?>
+        <?php if (!$data['latest'] || $isOld): ?>
+            <div class="kkh-notice">
+                <?= $e(!$data['latest'] ? __('Viewing a historical scan.') : __('The latest report is over %1 minutes old.', $data['max_age'])) ?>
+                <a href="<?= $escaper->escapeUrl($base) ?>"><?= $e(__('Check for a newer report')) ?></a>
+            </div>
+        <?php endif; ?>
+        <section class="kkh-head">
+            <div>
+                <div class="kkh-eyebrow"><?= $e(__('Scan #%1', $report['scan_id'])) ?> · <?= $e($block->label($report['origin'])) ?> · <?= $e($report['created_at']) ?> UTC</div>
+                <h2><?= $e($issues === 1 ? __('1 finding needs attention') : ($issues ? __('%1 findings need attention', $issues) : __('No warnings or critical issues'))) ?></h2>
+                <div class="kkh-detail"><?= $e(__('%1 checks across the platform and %2 store views', $total, count($data['labels']) - 1)) ?>
+                    <span>·</span> <?= $e(__('%1 ms', $report['duration_ms'])) ?></div>
+                <div class="kkh-score">
+                    <strong><?= $e($known ? __('%1% passed', round(100 * $report['passed'] / $known, 1)) : __('No measured results')) ?></strong>
+                    <span><?= $e(__('%1 of %2 measured', $known, $total)) ?></span>
+                    <span><?= $e(__('Store views with issues · %1', count($risk))) ?></span>
+                </div>
+                <svg class="kkh-rail" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true">
+                    <?php $x = 0; foreach ($statuses as $key => $field): ?>
+                        <?php $width = 1000 * $report[$field] / max(1, $total); ?>
+                        <rect class="kkh-<?= $a($key) ?>" x="<?= $a($x) ?>" y="0" height="10" width="<?= $a($width) ?>"/>
+                        <?php $x += $width; ?>
+                    <?php endforeach; ?>
+                </svg>
+            </div>
+            <div class="kkh-trend">
+                <div class="kkh-eyebrow"><?= $e(__('Issues per scan')) ?></div>
+                <div class="kkh-legend">
+                    <span class="kkh-critical"><?= $e(__('%1 critical', $report['critical'])) ?></span>
+                    <span class="kkh-warning"><?= $e(__('%1 warnings', $report['warning'])) ?></span>
+                </div>
+                <?php if (count($history) > 1): ?>
+                    <svg viewBox="0 0 360 70" role="img" aria-label="<?= $a(__('Critical and warning counts for %1 scans, oldest first', count($history))) ?>">
+                        <?php $step = 360 / count($history); foreach ($history as $i => $item): ?>
+                            <?php $critical = 62 * $item['critical'] / $peak; $warning = 62 * $item['warning'] / $peak;
+                            $width = min(36, $step - 2); $x = ($i + .5) * $step - $width / 2; ?>
+                            <a href="<?= $escaper->escapeUrl($scanLinks[$item['scan_id']][1]) ?>">
+                                <title><?= $e(__('#%1 · %2 UTC · %3 critical · %4 warnings', $item['scan_id'], $item['created_at'], $item['critical'], $item['warning'])) ?></title>
+                                <rect x="<?= $a($x) ?>" width="<?= $a($width) ?>" y="3" height="64" fill="#28474f" rx="2"/>
+                                <rect x="<?= $a($x) ?>" width="<?= $a($width) ?>" y="<?= $a(67 - $critical - $warning) ?>" height="<?= $a($warning) ?>" class="kkh-warning"/>
+                                <rect x="<?= $a($x) ?>" width="<?= $a($width) ?>" y="<?= $a(67 - $critical) ?>" height="<?= $a($critical) ?>" class="kkh-critical"/>
+                                <?php if (count($history) <= 10): ?>
+                                    <text x="<?= $a($x + $width / 2) ?>" y="44" text-anchor="middle" fill="#ffffff" stroke="#17363e" stroke-width="3" paint-order="stroke" font-size="15" font-weight="bold"><?= $e($item['warning'] + $item['critical']) ?></text>
+                                <?php endif; ?>
+                            </a>
+                        <?php endforeach; ?>
+                    </svg>
+                    <div class="kkh-axis"><span><?= $e('#' . $history[0]['scan_id']) ?></span><span><?= $e(__('Select a bar to inspect')) ?></span><span><?= $e('#' . $report['scan_id']) ?></span></div>
+                <?php else: ?>
+                    <p><?= $e(__('The next scan will show how the issue count has changed.')) ?></p>
+                <?php endif; ?>
+            </div>
+        </section>
+        <nav class="kkh-counters" aria-label="<?= $a(__('Filter by status')) ?>">
+            <?php foreach (['all' => 'all'] + $statuses as $key => $field): ?>
+                <button type="button" class="kkh-<?= $a($key) ?>" data-status="<?= $a($key) ?>" aria-pressed="<?= $key === 'all' ? 'true' : 'false' ?>">
+                    <span><?= $e($key === 'all' ? __('All checks') : $block->label($key)) ?></span>
+                    <strong><?= $e($key === 'all' ? $total : $report[$field]) ?></strong>
+                </button>
+            <?php endforeach; ?>
+        </nav>
+        <?php if ($priority !== null): ?>
+            <?php $next = $report['checks'][$priority]; ?>
+            <section class="kkh-next kkh-<?= $a($next['status']) ?>">
+                <div>
+                    <span><?= $e(isset($waiting[$priority]) ? __('Next to review') : __('Highest priority')) ?></span>
+                    <h3><?= $e($next['title']) ?> <small>· <?= $e($data['labels'][$next['store']]) ?></small></h3>
+                    <p><?= $e($next['action']) ?></p>
+                </div>
+                <button type="button" data-jump="<?= $a($priority) ?>"><?= $e(__('Inspect finding')) ?> →</button>
+            </section>
+        <?php endif; ?>
+        <?php if ($data['leads']): ?>
+            <aside class="kkh-advice">
+                <b><?= $e(__('Related findings')) ?></b>
+                <?php foreach ($data['leads'] as $lead): ?><p><?= $e($lead) ?></p><?php endforeach; ?>
+            </aside>
+        <?php endif; ?>
+        <nav class="kkh-scopes" aria-label="<?= $a(__('Focus a scope')) ?>">
+            <?php foreach ($data['labels'] as $scope => $label): ?>
+                <?php $totals = $scopes[$scope] ?? []; $problem = ($totals['critical'] ?? 0) + ($totals['warning'] ?? 0);
+                $tone = !empty($totals['critical']) ? 'critical' : ($problem ? 'warning' : (!empty($totals['unknown']) ? 'unknown' : 'pass')); ?>
+                <button type="button" class="kkh-<?= $a($tone) ?>" data-pick="<?= (int)$scope ?>" aria-pressed="false">
+                    <strong><?= $e($label) ?></strong>
+                    <span><?= $e($problem === 1 ? __('1 issue · %1 unknown', $totals['unknown'] ?? 0)
+                        : __('%1 issues · %2 unknown', $problem, $totals['unknown'] ?? 0)) ?></span>
+                </button>
+            <?php endforeach; ?>
+        </nav>
+        <details class="kkh-compare" <?= $data['invalid_compare'] ? 'open' : '' ?>>
+            <summary>
+                <?= $e($before ? __('Since scan #%1', $before['scan_id']) : __('History and comparison')) ?>
+                <span><?= $e(__('%1 status changes · %2 setting changes', count($data['changes']), count($data['settings']))) ?></span>
+            </summary>
+            <form action="<?= $escaper->escapeUrl($base) ?>" method="get" class="kkh-controls">
+                <label><?= $e(__('Report ID')) ?><input list="kkh-dates" name="scan" type="number" min="1" required value="<?= $a($report['scan_id']) ?>"/></label>
+                <label><?= $e(__('Compare with earlier ID')) ?><input list="kkh-dates" name="compare" type="number" min="1" value="<?= $a($before['scan_id'] ?? '') ?>"/></label>
+                <datalist id="kkh-dates">
+                    <?php foreach ($data['recent'] as $entry): ?>
+                        <option value="<?= (int)$entry['scan_id'] ?>"><?= $e($entry['created_at'] . ' UTC · ' . $block->label($entry['origin'])) ?></option>
+                    <?php endforeach; ?>
+                </datalist>
+                <button type="submit"><?= $e(__('Open comparison')) ?></button>
+                <?php if ($before): ?><span><?= $e($before['created_at']) ?> UTC · <?= $e($block->label($before['origin'])) ?></span><?php endif; ?>
+            </form>
+            <?php if ($data['invalid_compare']): ?><p><?= $e(__('Choose an earlier report that is still retained.')) ?></p><?php endif; ?>
+            <?php foreach ($data['changes'] as $id => $change): ?>
+                <?php $item = $report['checks'][$id] ?? $before['checks'][$id]; ?>
+                <p><b><?= $e($block->label($change)) ?></b> · <?= $e($item['title']) ?> · <?= $e($data['labels'][$item['store']] ?? __('Store %1', $item['store'])) ?></p>
+            <?php endforeach; ?>
+            <?php foreach ($data['settings'] as $key => $pair): ?>
+                <p><b><?= $e($key) ?></b> ·
+                    <?php if ($key === 'modules'): ?>
+                        <?= $e(__('Enabled modules — %1. Removed modules — %2.', implode(', ', $pair['added']) ?: '—', implode(', ', $pair['removed']) ?: '—')) ?>
+                    <?php else: ?>
+                        <?= $e($pair['from'] ?? '—') ?> → <?= $e($pair['to'] ?? '—') ?>
+                    <?php endif; ?>
+                </p>
+            <?php endforeach; ?>
+        </details>
+        <?php if ($before): ?>
+            <div class="kkh-focus">
+                <?php if ($data['latest'] && $data['incidents']): ?>
+                    <button type="button" data-focus="waiting"><?= $e(__('Needs review · %1', count($waiting))) ?></button>
+                <?php endif; ?>
+                <b><?= $e(__('Since #%1', $before['scan_id'])) ?></b>
+                <button type="button" data-focus="worse"><?= $e(__('%1 worsened', $changes['worse'] ?? 0)) ?></button>
+                <button type="button" data-focus="recovered"><?= $e(__('%1 recovered', $changes['recovered'] ?? 0)) ?></button>
+                <?php if ($data['timings']['compared']): ?>
+                    <button type="button" data-focus="slower"><?= $e(__('%1 slower timings', count($data['timings']['slower']))) ?></button>
+                <?php endif; ?>
+                <button type="button" data-focus="recurring"><?= $e(__('Recurring issues')) ?></button>
+            </div>
+        <?php endif; ?>
+        <div class="kkh-controls kkh-filters">
+            <label><?= $e(__('Scope')) ?>
+                <select data-scope>
+                    <option value=""><?= $e(__('All scopes')) ?></option>
+                    <?php foreach ($data['labels'] as $id => $label): ?><option value="<?= $a($id) ?>"><?= $e($label) ?></option><?php endforeach; ?>
+                </select>
+            </label>
+            <label><?= $e(__('Area')) ?>
+                <select data-group>
+                    <option value=""><?= $e(__('All areas')) ?></option>
+                    <?php foreach ($data['groups'] as $group): ?><option value="<?= $a($group) ?>"><?= $e($block->label($group)) ?></option><?php endforeach; ?>
+                </select>
+            </label>
+            <label class="kkh-search"><?= $e(__('Search checks')) ?><input data-search type="search" placeholder="<?= $a(__('Name, evidence or next step')) ?>"/></label>
+            <label><?= $e(__('View')) ?>
+                <select data-view>
+                    <option value=""><?= $e(__('All results')) ?></option>
+                    <option value="pinned"><?= $e(__('Pinned checks')) ?></option>
+                    <?php if ($data['latest']): ?>
+                        <option value="waiting"><?= $e(__('Needs review')) ?></option>
+                        <option value="reviewed"><?= $e(__('Acknowledged')) ?></option>
+                    <?php endif; ?>
+                    <option value="issues"><?= $e(__('Needs attention')) ?></option>
+                    <option value="changed"><?= $e(__('Status changed')) ?></option>
+                    <option value="worse"><?= $e(__('Worsened')) ?></option>
+                    <option value="recovered"><?= $e(__('Recovered')) ?></option>
+                    <?php if ($data['timings']['compared']): ?>
+                        <option value="slower"><?= $e(__('Slower by at least 30% and 50 ms')) ?></option>
+                    <?php endif; ?>
+                    <option value="recurring"><?= $e(__('Issues in 3+ consecutive scans')) ?></option>
+                    <option value="muted"><?= $e(__('Alert paused')) ?></option>
+                </select>
+            </label>
+            <label><?= $e(__('Sort by')) ?>
+                <select data-sort>
+                    <option value="priority"><?= $e(__('Priority')) ?></option>
+                    <option value="streak"><?= $e(__('Longest streak')) ?></option>
+                    <option value="name"><?= $e(__('Check name')) ?></option>
+                    <option value="pinned"><?= $e(__('Pinned first')) ?></option>
+                </select>
+            </label>
+            <button type="button" data-reset><?= $e(__('Reset')) ?></button>
+        </div>
+        <div class="kkh-listhead"><span aria-live="polite" data-count data-format="<?= $a(__('Showing %1 of %2', '%1', $total)) ?>"><?= $e(__('Showing %1 of %2', $total, $total)) ?></span>
+            <div class="kkh-tools">
+                <span class="kkh-keytip"><?= $e(__('/ to search · ↑ ↓ to navigate')) ?></span>
+                <button type="button" data-compact aria-pressed="false"><?= $e(__('Compact')) ?></button>
+                <?php if ($canExport): ?>
+                    <button type="button" data-handoff hidden><?= $e(__('Copy visible checks')) ?></button>
+                    <button type="button" data-print><?= $e(__('Print view')) ?></button>
+                <?php endif; ?>
+                <button type="button" data-toggle data-open="<?= $a(__('Expand all')) ?>" data-close="<?= $a(__('Collapse all')) ?>"><?= $e(__('Expand all')) ?></button>
+            </div>
+        </div>
+        <div role="status" aria-live="polite" class="kkh-feedback" hidden></div>
+        <template data-tools>
+            <button type="button" class="kkh-copy" hidden data-copy="<?= $a(__('Copy finding')) ?>" data-copied="<?= $a(__('Copied')) ?>" data-error="<?= $a(__('Select and copy the text manually')) ?>"><?= $e(__('Copy finding')) ?></button>
+            <button type="button" class="kkh-star" data-pin="<?= $a(__('Pin check')) ?>" data-unpin="<?= $a(__('Unpin check')) ?>" aria-pressed="false"><?= $e(__('Pin check')) ?></button>
+            <?php if ($data['latest'] && $block->allowed('triage')): ?>
+                <form method="post" class="kkh-review" action="<?= $escaper->escapeUrl($block->getUrl('*/*/review')) ?>">
+                    <input type="hidden" name="form_key" value="<?= $a($block->getFormKey()) ?>"/>
+                    <input type="hidden" name="scan" value="<?= (int)$report['scan_id'] ?>"/>
+                    <input type="hidden" name="incident"/>
+                    <button type="submit" name="review" data-yes="<?= $a(__('Acknowledge')) ?>" data-no="<?= $a(__('Return to review')) ?>"></button>
+                </form>
+            <?php endif; ?>
+            <?php if ($data['latest'] && $block->allowed('mute')): ?>
+                <form method="post" class="kkh-mute" action="<?= $escaper->escapeUrl($block->getUrl('*/*/mute')) ?>">
+                    <input type="hidden" name="form_key" value="<?= $a($block->getFormKey()) ?>"/>
+                    <input type="hidden" name="signal"/>
+                    <select name="hours" aria-label="<?= $a(__('Pause duration')) ?>">
+                        <option value="1"><?= $e(__('1 hour')) ?></option>
+                        <option value="24"><?= $e(__('24 hours')) ?></option>
+                        <option value="168"><?= $e(__('7 days')) ?></option>
+                    </select>
+                    <button type="submit" data-resume="<?= $a(__('Resume alert')) ?>"><?= $e(__('Pause alert')) ?></button>
+                </form>
+            <?php endif; ?>
+        </template>
+        <?php
+        $scanLinks = array_slice($scanLinks, 0, 12, true);
+        $scanIds = array_keys($scanLinks);
+        $json = static fn($value) => json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_TAG);
+        $names = array_combine(array_keys($statuses), array_map([$block, 'label'], array_keys($statuses)));
+        $names['warning'] = (string)__('Warning');
+        $areas = array_combine($data['groups'], array_map([$block, 'label'], $data['groups']));
+        $priorLabel = $before ? $e(__('Scan #%1', $before['scan_id'])) : '';
+        $same = $e(__('Evidence unchanged'));
+        $step = $e(__('Next step'));
+        $ifChanged = $e(__('If this changes'));
+        $samples = $e(__('Recent scans'));
+        ?>
+        <div class="kkh-list" data-scans='<?= $json($scanLinks) ?>' data-labels='<?= $json($names) ?>'
+             data-success="<?= $a(__('Visible results copied.')) ?>" data-failure="<?= $a(__('Clipboard access failed. Use Print view to save the filtered report.')) ?>"
+             data-memory="<?= $a(__('Storage is unavailable. Pins will last only on this page.')) ?>">
+        <?php foreach ($report['checks'] as $id => $check): ?>
+            <?php
+            $status = $check['status'];
+            $previous = $before['checks'][$id] ?? null;
+            $muted = $data['mutes'][$id] ?? null;
+            $incident = $data['incidents'][$id] ?? null;
+            $change = $data['changes'][$id] ?? '';
+            $shortcut = $block->shortcut($check['key']);
+            $series = $data['trend'][$id] ?? [];
+            $streak = 0;
+            for ($n = count($series) - 1; $n >= 0; --$n) {
+                if ($series[$n][0] !== ($scanIds[$streak] ?? 0) || !in_array($series[$n][1], ['critical', 'warning'], true)) {
+                    break;
+                }
+                ++$streak;
+            }
+            $delta = $change ? $block->label($change) : '';
+            if (!$change && $previous && $previous['value'] !== null && $check['value'] !== null
+                && $check['unit'] === $previous['unit'] && $check['value'] != $previous['value']) {
+                $delta = sprintf('%+.2f %s', $check['value'] - $previous['value'], $check['unit']);
+            }
+            $review = $incident ? ($incident['reviewed_at'] ? 'reviewed' : 'waiting') : '';
+            $slow = $data['timings']['slower'][$id] ?? null;
+            ?>
+            <details class="kkh-row" id="signal-<?= $a($id) ?>" data-state="<?= $a($status) ?>" data-store="<?= (int)$check['store'] ?>" data-area="<?= $a($check['group']) ?>" data-streak="<?= $streak ?>"<?php
+                if ($change): ?> data-change="<?= $a($change) ?>" data-changed="1"<?php endif;
+                if ($slow): ?> data-slower="1"<?php endif;
+                if ($incident): ?> data-incident="<?= (int)$incident['incident_id'] ?>" data-review="<?= $review ?>"<?php endif;
+                if ($muted): ?> data-muted="1"<?php endif; ?>>
+                <summary><span class="kkh-badge kkh-<?= $a($status) ?>"><?= $e($names[$status]) ?></span>
+                    <span class="kkh-name"><b><?= $e($check['title']) ?></b><small><?= $e($areas[$check['group']]) ?> · <?= $e($data['labels'][$check['store']]) ?></small></span>
+                    <span class="kkh-evidence"><?= $e($check['evidence']) ?></span>
+                    <span class="kkh-delta"><?= $e($delta) ?><?php
+                        if ($slow): ?><small><?= $e(__('%1% slower', $slow['percent'])) ?></small><?php endif;
+                        if ($streak >= 3): ?><small><?= $e(__('%1 scans in a row', $streak)) ?></small><?php endif;
+                        if ($review === 'reviewed'): ?><small><?= $e(__('Acknowledged')) ?></small><?php endif;
+                        if ($muted): ?><small><?= $e(__('Alert paused')) ?></small><?php endif; ?></span></summary>
+                <div class="kkh-action"><div>
+                    <b><?= $status === 'pass' ? $ifChanged : $step ?></b><p><?= $e($check['action']) ?></p>
+                    <?php if ($shortcut): ?><a href="<?= $escaper->escapeUrl($shortcut[0]) ?>"><?= $e($shortcut[1]) ?> ↗</a><?php endif; ?>
+                    <?php if ($incident): ?><p class="kkh-since"><?= $e(__('First observed %1 UTC · Observations %2', $incident['opened_at'], $incident['observations'])) ?></p><?php endif; ?>
+                    <?php if ($muted): ?><p><?= $e(__('Paused until %1 UTC', $muted)) ?></p><?php endif; ?>
+                    <?php if ($previous): ?><p class="kkh-prior"><?= $priorLabel ?> · <?= $previous['evidence'] === $check['evidence'] ? $same : $e($previous['evidence']) ?></p><?php endif; ?>
+                    <?php if (count($series) > 1): ?><div class="kkh-samples" data-points='<?= $json($series) ?>'><span><?= $samples ?></span></div><?php endif; ?>
+                    <code><?= $e($id) ?></code>
+                </div></div>
+            </details>
+        <?php endforeach; ?>
+        <div class="kkh-empty" data-empty hidden><?= $e(__('No checks match. Reset the filters to see all results.')) ?></div>
+        </div>
+        <p class="kkh-foot"><?= $e(__('All times are UTC. Unknown means evidence was insufficient. Scans never repair data or place orders.')) ?></p>
+    <?php endif; ?>
+</div>

@@ -1,0 +1,13 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \KramKit\StoreHealth\Model\Browser\Script $viewModel */
+$viewModel = $block->getData('view_model');
+$settings = $viewModel->settings();
+?>
+<?php if ($settings !== null): ?>
+    <script async referrerpolicy="no-referrer"
+            src="<?= $escaper->escapeUrl($block->getViewFileUrl('KramKit_StoreHealth::js/browser.js')) ?>"
+            data-sample="<?= (int)$settings['percent'] ?>"
+            data-endpoint="<?= $escaper->escapeUrl($settings['endpoint']) ?>"></script>
+<?php endif; ?>

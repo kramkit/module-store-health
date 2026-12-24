@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="KramKit_StoreHealth::store_health_diagnostics" title="KramKit Store Health &amp; Diagnostics" translate="title" module="KramKit_StoreHealth" sortOrder="69" parent="Magento_Backend::system_tools" action="kkhealth/report/index" resource="KramKit_StoreHealth::view"/>
+    </menu>
+</config>

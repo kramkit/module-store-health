@@ -1,0 +1,120 @@
+<?php
+/** @var \KramKit\StoreHealth\Block\Adminhtml\IncidentList $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$d = $block->report();
+$e = static fn($value) => $escaper->escapeHtml((string)$value);
+$a = static fn($value) => $escaper->escapeHtmlAttr((string)$value);
+$url = static fn($params) => $escaper->escapeUrl($block->getUrl('*/*/incidents', [
+    '_query' => $params + ['scope' => $d['scope'] ?? '', 'q' => $d['q'], 'state' => $d['state']]
+]));
+$index = $block->getUrl('kkhealth/report/index');
+$review = $d['can_review'] ? $block->getUrl('*/*/review') : '';
+?>
+<div class="kkh kkh-desk">
+    <div class="kkh-toolbar">
+        <a class="kkh-link" href="<?= $escaper->escapeUrl($index) ?>">← <?= $e(__('Latest report')) ?></a>
+        <span><?= $e(__('The ledger starts with the first saved scan after installation or upgrade. Times are UTC.')) ?></span>
+    </div>
+    <section class="kkh-head">
+        <div>
+            <div class="kkh-eyebrow"><?= $e(__('Incident history')) ?></div>
+            <h2><?= $e(__('Open incidents · %1', (int)$d['counts']['open'])) ?></h2>
+            <div class="kkh-detail"><?= $e(__('%1 awaiting review · %2 acknowledged · %3 without current evidence',
+                (int)$d['counts']['waiting'], (int)$d['counts']['reviewed'], (int)$d['counts']['missing'])) ?></div>
+        </div>
+        <div class="kkh-trend">
+            <div class="kkh-eyebrow"><?= $e(__('Mean observed time to recovery')) ?></div>
+            <h2><?= $e($d['counts']['mean_minutes'] === null ? __('No recoveries yet') : __('%1 min', round((float)$d['counts']['mean_minutes'], 1))) ?></h2>
+            <div class="kkh-detail"><?= $e(__('Based on %1 recovered incidents in the selected scope and search.', (int)$d['counts']['resolved'])) ?></div>
+        </div>
+    </section>
+    <nav class="kkh-tabs" aria-label="<?= $a(__('Incident state')) ?>">
+        <?php foreach ($d['choices'] as $value => $label): ?>
+            <a href="<?= $url(['state' => $value]) ?>" <?= $d['state'] === $value ? 'aria-current="page"' : '' ?>>
+                <?= $e($label) ?> <b><?= (int)$d['counts'][$value] ?></b>
+            </a>
+        <?php endforeach; ?>
+    </nav>
+    <form class="kkh-controls" method="get" action="<?= $escaper->escapeUrl($block->getUrl('*/*/incidents')) ?>">
+        <input type="hidden" name="state" value="<?= $a($d['state']) ?>"/>
+        <label><?= $e(__('Scope')) ?>
+            <select name="scope">
+                <option value=""><?= $e(__('All scopes')) ?></option>
+                <?php foreach ($d['stores'] as $id => $title): ?>
+                    <option value="<?= (int)$id ?>" <?= $d['scope'] === $id ? 'selected' : '' ?>><?= $e($title) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <label class="kkh-search"><?= $e(__('Find a check')) ?>
+            <input type="search" name="q" maxlength="80" placeholder="<?= $a(__('Title or check ID')) ?>" value="<?= $a($d['q']) ?>"/>
+        </label>
+        <button type="submit" class="kkh-button"><?= $e(__('Apply')) ?></button>
+        <a class="kkh-link" href="<?= $escaper->escapeUrl($block->getUrl('*/*/incidents')) ?>"><?= $e(__('Reset')) ?></a>
+    </form>
+    <div class="kkh-listhead"><span><?= $e(__('Page %1 of %2', $d['page'], $d['pages'])) ?></span>
+        <span><?= $e(__('Acknowledging an incident keeps notifications active. Escalations require a new review.')) ?></span>
+    </div>
+    <div class="kkh-list">
+        <?php if (!$d['rows']): ?>
+            <div class="kkh-empty"><?= $e(__('No incidents match this view. Try all incidents or reset the filters.')) ?></div>
+        <?php endif; ?>
+        <?php foreach ($d['rows'] as $row): ?>
+            <?php
+            $closed = $row['resolved_at'] !== null;
+            $missing = !$closed && (int)$row['last_scan'] !== $d['latest'];
+            $reviewed = $row['reviewed_at'] !== null;
+            $status = $closed ? 'pass' : ($missing ? 'unknown' : $row['status']);
+            $heading = match ($status) {
+                'pass' => __('Recovered'), 'unknown' => __('Missing evidence'),
+                'critical' => __('Critical'), default => __('Warning')
+            };
+            $store = $d['stores'][(int)$row['store_id']] ?? __('Store %1', $row['store_id']);
+            $links = ['first_scan' => __('First seen'), 'last_scan' => __('Last seen'), 'end_scan' => __('Recovered')];
+            ?>
+            <article class="kkh-episode">
+                <div>
+                    <span class="kkh-badge kkh-<?= $a($status) ?>"><?= $e($heading) ?></span>
+                    <h3><?= $e($row['title']) ?></h3>
+                    <div><?= $e($store) ?> · <?= $e(__('Incident #%1', $row['incident_id'])) ?></div>
+                    <code><?= $e($row['signal_id']) ?></code>
+                </div>
+                <div class="kkh-life">
+                    <?php foreach ($links as $key => $label): ?>
+                        <?php if (!$row[$key] || ($key === 'last_scan' && $row[$key] === $row['first_scan'])) { continue; } ?>
+                        <?php $scan = (int)$row[$key]; $date = ['first_scan' => 'opened_at', 'last_scan' => 'seen_at', 'end_scan' => 'resolved_at'][$key]; ?>
+                        <div>
+                            <b><?= $e($label) ?></b> <time><?= $e($row[$date]) ?></time>
+                            <?php if (isset($d['available'][$scan])): ?>
+                                <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['scan' => $scan, '_fragment' => 'signal-' . $row['signal_id']])) ?>">#<?= $scan ?></a>
+                            <?php else: ?>
+                                <span><?= $e(__('Report expired')) ?></span>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                    <?php if ($reviewed): ?><div><b><?= $e(__('Acknowledged')) ?></b> <time><?= $e($row['reviewed_at']) ?></time></div><?php endif; ?>
+                </div>
+                <div class="kkh-outcome">
+                    <b><?= $e($row['peak'] === 'critical' ? __('Peak · Critical') : __('Peak · Warning')) ?></b>
+                    <span><?= $e(__('Problem observations · %1', $row['observations'])) ?></span>
+                    <?php if ($closed): ?>
+                        <span><?= $e(__('Recovered after %1 min', round((strtotime($row['resolved_at'] . ' UTC') - strtotime($row['opened_at'] . ' UTC')) / 60, 1))) ?></span>
+                    <?php elseif ($missing): ?>
+                        <span><?= $e(__('Waiting for a measured result.')) ?></span>
+                    <?php elseif ($d['can_review']): ?>
+                        <form method="post" action="<?= $escaper->escapeUrl($review) ?>">
+                            <input type="hidden" name="form_key" value="<?= $a($block->getFormKey()) ?>"/>
+                            <input type="hidden" name="desk" value="1"/>
+                            <input type="hidden" name="incident" value="<?= (int)$row['incident_id'] ?>"/>
+                            <input type="hidden" name="scan" value="<?= (int)$row['last_scan'] ?>"/>
+                            <button type="submit" name="review" value="<?= $reviewed ? '0' : '1' ?>"><?= $e($reviewed ? __('Return to review') : __('Acknowledge')) ?></button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+            </article>
+        <?php endforeach; ?>
+    </div>
+    <div class="kkh-tools kkh-pages">
+        <?php if ($d['page'] > 1): ?><a class="kkh-link" href="<?= $url(['p' => $d['page'] - 1]) ?>">← <?= $e(__('Previous')) ?></a><?php endif; ?>
+        <?php if ($d['page'] < $d['pages']): ?><a class="kkh-link" href="<?= $url(['p' => $d['page'] + 1]) ?>"><?= $e(__('Next')) ?> →</a><?php endif; ?>
+    </div>
+</div>

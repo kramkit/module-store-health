@@ -1,0 +1,13 @@
+.kkh-summary {
+    background: #edf7f6;
+    border-left: 4px solid #006c63;
+    color: #16343c;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin: 0 0 24px;
+    padding: 14px 18px;
+}
+.kkh-summary b { color: #924509; }
+.kkh-summary a { color: #006c63; font-weight: 600; margin-left: auto; }
