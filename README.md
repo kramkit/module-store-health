@@ -1,5 +1,7 @@
 # KramKit Store Health & Diagnostics
 
+> [Guided demo](https://kramkit.com/extensions/store-health/#demo) · [Screenshots](https://kramkit.com/extensions/store-health/#extension-screenshots-title) · [Installation](https://kramkit.com/extensions/store-health/#installation) · [Check compatibility](https://kramkit.com/tools/compatibility/) · [Request a free assessment](https://kramkit.com/assessment/?service=install&module=store-health)
+
 Version 1.2.0 · Magento 2 · MIT
 
 Run read-only checks of Magento operations and store activity. Compare saved reports, investigate related warnings and use a scheduled heartbeat or a deployment baseline from the command line. The module writes its own history, notification state and optional aggregate response counters.
